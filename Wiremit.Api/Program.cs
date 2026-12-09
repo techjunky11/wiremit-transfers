@@ -1,23 +1,30 @@
+using Microsoft.EntityFrameworkCore;
+using Wiremit.Api.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+
+string? envConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+string? dbPath = Environment.GetEnvironmentVariable("DB_PATH");
+
+string connectionString = !string.IsNullOrWhiteSpace(envConnectionString)
+    ? envConnectionString
+    : $"Data Source={!string.IsNullOrWhiteSpace(dbPath) ? dbPath : "wiremit.db"}";
+
+builder.Services.AddDbContext<WiremitDbContext>(options =>
+    options.UseSqlite(connectionString));
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+using (var scope = app.Services.CreateScope())
 {
-    app.MapOpenApi();
+    var db = scope.ServiceProvider.GetRequiredService<WiremitDbContext>();
+    DbSeeder.SeedIfEmpty(db);
 }
-
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;

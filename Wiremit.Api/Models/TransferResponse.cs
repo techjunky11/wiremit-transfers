@@ -1,0 +1,12 @@
+﻿namespace Wiremit.Api.Models;
+
+public sealed record TransferResponse(
+    int Id,
+    int CustomerId,
+    int RecipientId,
+    decimal Amount,
+    decimal Fee,
+    decimal Total,
+    string Status,
+    DateTime CreatedAt
+);

@@ -1,0 +1,20 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY Wiremit.sln ./
+COPY src/Wiremit.Api/Wiremit.Api.csproj src/Wiremit.Api/
+COPY src/Wiremit.Web/Wiremit.Web.csproj src/Wiremit.Web/
+COPY src/Wiremit.Tests/Wiremit.Tests.csproj src/Wiremit.Tests/
+RUN dotnet restore Wiremit.sln
+
+COPY . .
+RUN dotnet publish src/Wiremit.Web/Wiremit.Web.csproj -c Release -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+
+ENV ASPNETCORE_URLS=http://+:8081
+EXPOSE 8081
+
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "Wiremit.Web.dll"]

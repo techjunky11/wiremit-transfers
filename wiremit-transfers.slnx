@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/db/">
+    <File Path="queries.sql" />
+    <File Path="schema.sql" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".env.example" />
+    <File Path=".gitignore" />
+    <File Path="docker-compose.yml" />
+    <File Path="Dockerfile" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="Wiremit.Api/Wiremit.Api.csproj" />
+    <Project Path="Wiremit.Tests/Wiremit.Tests.csproj" />
+  </Folder>
+</Solution>

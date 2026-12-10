@@ -4,146 +4,244 @@
 @using Wiremit.Web.Services
 @inject TransfersApiClient ApiClient
 
-<PageTitle>Wiremit Transfers</PageTitle>
+<PageTitle>Wiremit · Send & Track Transfers</PageTitle>
 
-<div class="container py-4" style="max-width: 960px;">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h3 mb-1">Wiremit USD Transfers</h1>
-            <p class="text-muted mb-0">Send USD ($10 – $1,000) · 3% fee (min $2.00)</p>
-        </div>
-        <span class="badge @(IsApiHealthy ? "bg-success" : "bg-danger") fs-6">
-            API: @(IsApiHealthy ? "Connected" : "Offline")
-        </span>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Send Money</h1>
+        <p class="text-muted small mb-0">
+            Send between <strong>$10.00</strong> and <strong>$1,000.00</strong> USD · 3% fee (minimum <strong>$2.00</strong>)
+        </p>
     </div>
 
-    @if (!string.IsNullOrEmpty(BannerMessage))
-    {
-        <div class="alert @(IsError ? "alert-danger" : "alert-success")" role="alert">
-            @BannerMessage
-        </div>
-    }
+    <span class="badge rounded-pill px-3 py-2 @(IsApiHealthy ? "text-bg-success" : "text-bg-secondary")">
+        @(IsApiHealthy ? "Service Ready" : "Reconnecting...")
+    </span>
+</div>
 
-    <!-- Create Transfer Card -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header fw-semibold">New Transfer</div>
-        <div class="card-body">
-            <div class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label">Customer</label>
-                    <select class="form-select" @bind="SelectedCustomerId" @bind:after="OnCustomerChangedAsync">
-                        <option value="1">1 - Tendai Moyo</option>
-                        <option value="2">2 - Rumbidzai Chikwanda</option>
-                        <option value="3">3 - Farai Ndlovu</option>
-                        <option value="4">4 - Chipo Mutasa (No recipients)</option>
-                    </select>
-                </div>
+@if (!string.IsNullOrWhiteSpace(BannerMessage))
+{
+    <div class="alert @(IsError ? "alert-warning" : "alert-success") alert-dismissible fade show mb-4" role="alert">
+        <div>@BannerMessage</div>
+        @if (!string.IsNullOrWhiteSpace(HelpfulHint))
+        {
+            <div class="small mt-1 opacity-75">@HelpfulHint</div>
+        }
+        <button type="button" class="btn-close" @onclick="ClearBanner" aria-label="Close"></button>
+    </div>
+}
 
-                <div class="col-md-3">
-                    <label class="form-label">Recipient ID</label>
-                    <input type="number" class="form-control" @bind="RecipientId" min="1" />
-                    <div class="form-text">C1: 1,2 · C2: 3 · C3: 4</div>
-                </div>
+<!-- Send Money Card -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h6 fw-semibold text-uppercase text-muted mb-0">Transfer Details</h2>
 
-                <div class="col-md-3">
-                    <label class="form-label">Amount (USD)</label>
-                    <input type="number" step="0.01" class="form-control" @bind="Amount" @bind:event="oninput" />
-                    <div class="form-text">
-                        Est. Fee: <strong>$@PreviewFee.ToString("0.00")</strong> · Total: <strong>$@PreviewTotal.ToString("0.00")</strong>
-                    </div>
-                </div>
-
-                <div class="col-md-3 d-grid">
-                    <button class="btn btn-primary" @onclick="SubmitTransferAsync" disabled="@IsSubmitting">
-                        @(IsSubmitting ? "Sending..." : "Send Transfer")
-                    </button>
-                </div>
+            <div class="d-flex align-items-center gap-1">
+                <span class="text-muted small me-1">Quick amounts:</span>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" @onclick="() => Amount = 25.00m">$25</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" @onclick="() => Amount = 100.00m">$100</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" @onclick="() => Amount = 1000.00m">$1,000</button>
             </div>
         </div>
-    </div>
 
-    <!-- Transfers List Card -->
-    <div class="card shadow-sm">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span class="fw-semibold">Customer #@SelectedCustomerId Transfers</span>
-            <div class="d-flex gap-2 align-items-center">
-                <select class="form-select form-select-sm" style="width: 160px;" @bind="StatusFilter" @bind:after="LoadTransfersAsync">
-                    <option value="">All Statuses</option>
-                    <option value="PENDING">PENDING</option>
-                    <option value="PAID">PAID</option>
-                    <option value="FAILED">FAILED</option>
-                    <option value="CANCELLED">CANCELLED</option>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="customerSelect" class="form-label small fw-medium">Who is sending?</label>
+                <select id="customerSelect" class="form-select" @bind="SelectedCustomerId" @bind:after="OnCustomerChangedAsync">
+                    <option value="1">Tendai Moyo</option>
+                    <option value="2">Rumbidzai Chikwanda</option>
+                    <option value="3">Farai Ndlovu</option>
+                    <option value="4">Chipo Mutasa</option>
                 </select>
-                <button class="btn btn-outline-secondary btn-sm" @onclick="LoadTransfersAsync">Refresh</button>
             </div>
-        </div>
 
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>ID</th>
-                        <th>Recipient</th>
-                        <th>Amount</th>
-                        <th>Fee</th>
-                        <th>Total</th>
-                        <th>Status</th>
-                        <th>Created (UTC)</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Transfers.Count == 0)
-                    {
-                        <tr>
-                            <td colspan="8" class="text-center text-muted py-4">No transfers found.</td>
-                        </tr>
-                    }
-                    else
-                    {
-                        @foreach (var t in Transfers)
-                        {
-                            <tr>
-                                <td>#@t.Id</td>
-                                <td>Recipient #@t.RecipientId</td>
-                                <td>$@t.Amount.ToString("0.00")</td>
-                                <td>$@t.Fee.ToString("0.00")</td>
-                                <td class="fw-semibold">$@t.Total.ToString("0.00")</td>
-                                <td><span class="badge @GetBadgeClass(t.Status)">@t.Status</span></td>
-                                <td>@t.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
-                                <td>
-                                    @if (t.Status == "PENDING")
-                                    {
-                                        <button class="btn btn-outline-danger btn-sm" @onclick="() => CancelAsync(t.Id)">
-                                            Cancel
-                                        </button>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted small">—</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    }
-                </tbody>
-            </table>
+            <div class="col-md-3">
+                <label for="recipientInput" class="form-label small fw-medium">Recipient ID</label>
+                <input id="recipientInput" type="number" class="form-control" @bind="RecipientId" min="1" />
+                <div class="form-text">@RecipientGuidance</div>
+            </div>
+
+            <div class="col-md-3">
+                <label for="amountInput" class="form-label small fw-medium">Amount to send (USD)</label>
+                <input id="amountInput" type="number" step="0.01" class="form-control" @bind="Amount" @bind:event="oninput" />
+                <div class="form-text">
+                    Fee: <strong>$@PreviewFee.ToString("0.00")</strong> · You pay: <strong>$@PreviewTotal.ToString("0.00")</strong>
+                </div>
+            </div>
+
+            <div class="col-md-2 d-grid">
+                <button type="button" class="btn btn-primary fw-medium" @onclick="SubmitTransferAsync" disabled="@IsSubmitting">
+                    @(IsSubmitting ? "Sending..." : "Send USD")
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
+<!-- Quick Customer Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body py-3 px-4">
+                <div class="text-muted small">Shown Transfers</div>
+                <div class="fs-5 fw-bold">@Transfers.Count</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body py-3 px-4">
+                <div class="text-muted small">Shown Amount (USD)</div>
+                <div class="fs-5 fw-bold">$@ShownAmountTotal.ToString("0.00")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body py-3 px-4">
+                <div class="text-muted small">Shown Fees (USD)</div>
+                <div class="fs-5 fw-bold">$@ShownFeeTotal.ToString("0.00")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transfers Card -->
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="h6 fw-semibold mb-0">Transfer History · @SelectedCustomerName</h2>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="input-group input-group-sm" style="width: 175px;">
+                <input type="number" class="form-control" placeholder="Find ID #" @bind="LookupTransferId" min="1" />
+                <button type="button" class="btn btn-outline-primary" @onclick="LookupByIdAsync">Find</button>
+            </div>
+
+            <label for="statusFilter" class="visually-hidden">Filter by status</label>
+            <select id="statusFilter" class="form-select form-select-sm" style="width: 150px;" @bind="StatusFilter" @bind:after="LoadTransfersAsync">
+                <option value="">All transfers</option>
+                <option value="PENDING">Pending</option>
+                <option value="PAID">Paid</option>
+                <option value="FAILED">Failed</option>
+                <option value="CANCELLED">Cancelled</option>
+            </select>
+
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="LoadTransfersAsync" disabled="@IsLoading">
+                @(IsLoading ? "Updating..." : "Refresh")
+            </button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted">
+                <tr>
+                    <th class="ps-4">Transfer</th>
+                    <th>Recipient</th>
+                    <th>Amount</th>
+                    <th>Fee</th>
+                    <th>Total Paid</th>
+                    <th>Status</th>
+                    <th>Date (UTC)</th>
+                    <th class="text-end pe-4">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Transfers.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-5">
+                            @if (IsLoading)
+                            {
+                                <span>Loading your transfers...</span>
+                            }
+                            else if (!IsApiHealthy)
+                            {
+                                <span>We couldn't load your transfers right now. Please try again in a moment.</span>
+                            }
+                            else
+                            {
+                                <span>No transfers match this view yet.</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var t in Transfers)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-medium">#@t.Id</td>
+                            <td>Recipient #@t.RecipientId</td>
+                            <td>$@t.Amount.ToString("0.00")</td>
+                            <td>$@t.Fee.ToString("0.00")</td>
+                            <td class="fw-semibold">$@t.Total.ToString("0.00")</td>
+                            <td><span class="badge @GetBadgeClass(t.Status)">@t.Status</span></td>
+                            <td class="text-muted small">@t.CreatedAt.ToString("dd MMM yyyy, HH:mm")</td>
+                            <td class="text-end pe-4">
+                                @if (t.Status == "PENDING")
+                                {
+                                    <button type="button"
+                                            class="btn btn-outline-danger btn-sm"
+                                            disabled="@(CancellingId == t.Id)"
+                                            @onclick="() => CancelAsync(t.Id)">
+                                        @(CancellingId == t.Id ? "Cancelling..." : "Cancel")
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
 @code {
-    private bool IsApiHealthy { get; set; }
+    private bool IsApiHealthy { get; set; } = true;
+    private bool IsLoading { get; set; }
     private bool IsSubmitting { get; set; }
+    private int? CancellingId { get; set; }
+
     private string? BannerMessage { get; set; }
+    private string? HelpfulHint { get; set; }
     private bool IsError { get; set; }
 
     private int SelectedCustomerId { get; set; } = 1;
     private int RecipientId { get; set; } = 1;
+    private int? LookupTransferId { get; set; }
     private decimal Amount { get; set; } = 100.00m;
     private string StatusFilter { get; set; } = string.Empty;
 
     private List<TransferDto> Transfers { get; set; } = [];
+
+    private decimal ShownAmountTotal => Transfers.Sum(t => t.Amount);
+    private decimal ShownFeeTotal => Transfers.Sum(t => t.Fee);
+
+    private string SelectedCustomerName => SelectedCustomerId switch
+    {
+        1 => "Tendai Moyo",
+        2 => "Rumbidzai Chikwanda",
+        3 => "Farai Ndlovu",
+        4 => "Chipo Mutasa",
+        _ => $"Customer #{SelectedCustomerId}"
+    };
+
+    private string RecipientGuidance => SelectedCustomerId switch
+    {
+        1 => "Saved recipients: #1, #2",
+        2 => "Saved recipient: #3",
+        3 => "Saved recipient: #4",
+        4 => "No saved recipients yet",
+        _ => "Enter a saved recipient ID"
+    };
 
     private decimal PreviewFee => Amount <= 0m
         ? 2.00m
@@ -153,8 +251,13 @@
 
     protected override async Task OnInitializedAsync()
     {
-        IsApiHealthy = await ApiClient.IsHealthyAsync();
         await LoadTransfersAsync();
+    }
+
+    private void ClearBanner()
+    {
+        BannerMessage = null;
+        HelpfulHint = null;
     }
 
     private async Task OnCustomerChangedAsync()
@@ -164,29 +267,75 @@
             1 => 1,
             2 => 3,
             3 => 4,
-            _ => 1
+            _ => 0
         };
         await LoadTransfersAsync();
     }
 
     private async Task LoadTransfersAsync()
     {
+        IsLoading = true;
+        IsApiHealthy = await ApiClient.IsHealthyAsync();
+
         var (transfers, error) = await ApiClient.GetCustomerTransfersAsync(SelectedCustomerId, StatusFilter);
+        IsLoading = false;
+
         if (error is not null)
         {
-            IsError = true;
-            BannerMessage = error;
+            ShowFriendlyError(error, "If the service just started, wait a few seconds and click Refresh.");
             Transfers = [];
             return;
         }
 
+        ClearBanner();
         Transfers = transfers;
+    }
+
+    private async Task LookupByIdAsync()
+    {
+        if (LookupTransferId is null or <= 0)
+        {
+            ShowFriendlyError("Please enter a valid transfer ID number.", "Example: enter 1 and click Find.");
+            return;
+        }
+
+        IsLoading = true;
+        ClearBanner();
+
+        var (transfer, error) = await ApiClient.GetTransferByIdAsync(LookupTransferId.Value);
+        IsLoading = false;
+
+        if (error is not null || transfer is null)
+        {
+            ShowFriendlyError(error ?? "We couldn't find a transfer with that ID.", "Check the transfer ID or click Refresh to view the customer list.");
+            return;
+        }
+
+        Transfers = [transfer];
+        BannerMessage = $"Showing Transfer #{transfer.Id} ({transfer.Status}). Click Refresh to return to the full list.";
+        IsError = false;
     }
 
     private async Task SubmitTransferAsync()
     {
+        if (Amount < 10.00m || Amount > 1000.00m)
+        {
+            ShowFriendlyError(
+                "Please enter an amount between $10.00 and $1,000.00 USD.",
+                "Transfers below $10.00 or above $1,000.00 aren't supported.");
+            return;
+        }
+
+        if (RecipientId <= 0)
+        {
+            ShowFriendlyError(
+                "Please choose a valid recipient for this customer.",
+                SelectedCustomerId == 4 ? "Chipo Mutasa doesn't have any saved recipients yet." : "Check the recipient ID and try again.");
+            return;
+        }
+
         IsSubmitting = true;
-        BannerMessage = null;
+        ClearBanner();
 
         var (created, error) = await ApiClient.CreateTransferAsync(
             new CreateTransferDto(SelectedCustomerId, RecipientId, Amount));
@@ -195,37 +344,49 @@
 
         if (error is not null)
         {
-            IsError = true;
-            BannerMessage = error;
+            ShowFriendlyError(error, "Make sure the selected recipient belongs to this customer and the amount is within limits.");
             return;
         }
 
         IsError = false;
-        BannerMessage = $"Transfer #{created!.Id} created (Amount: ${created.Amount:0.00}, Fee: ${created.Fee:0.00}, Total: ${created.Total:0.00}).";
+        HelpfulHint = null;
+        BannerMessage = $"Transfer #{created!.Id} sent — ${created.Amount:0.00} sent, ${created.Fee:0.00} fee, ${created.Total:0.00} total.";
         await LoadTransfersAsync();
     }
 
     private async Task CancelAsync(int transferId)
     {
+        CancellingId = transferId;
+        ClearBanner();
+
         var (updated, error) = await ApiClient.CancelTransferAsync(transferId);
+        CancellingId = null;
+
         if (error is not null)
         {
-            IsError = true;
-            BannerMessage = error;
+            ShowFriendlyError(error, "Only pending transfers can be cancelled.");
             return;
         }
 
         IsError = false;
-        BannerMessage = $"Transfer #{updated!.Id} is now {updated.Status}.";
+        HelpfulHint = null;
+        BannerMessage = $"Transfer #{updated!.Id} has been cancelled.";
         await LoadTransfersAsync();
+    }
+
+    private void ShowFriendlyError(string message, string? hint = null)
+    {
+        IsError = true;
+        BannerMessage = message;
+        HelpfulHint = hint;
     }
 
     private static string GetBadgeClass(string status) => status switch
     {
-        "PENDING" => "bg-warning text-dark",
-        "PAID" => "bg-success",
-        "FAILED" => "bg-danger",
-        "CANCELLED" => "bg-secondary",
-        _ => "bg-light text-dark"
+        "PENDING" => "text-bg-warning",
+        "PAID" => "text-bg-success",
+        "FAILED" => "text-bg-danger",
+        "CANCELLED" => "text-bg-secondary",
+        _ => "text-bg-light"
     };
 }

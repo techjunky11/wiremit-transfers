@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Wiremit.Api.Data;
 using Wiremit.Api.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Wiremit.Api.Controllers;
 
@@ -25,10 +25,7 @@ public sealed class CustomersController : ControllerBase
     }
 
     [HttpGet("{id:int}/transfers")]
-    public async Task<IActionResult> GetCustomerTransfers(
-        int id,
-        [FromQuery] string? status,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCustomerTransfers(int id,[FromQuery] string? status,CancellationToken cancellationToken)
     {
         string? normalizedStatus = null;
         if (!string.IsNullOrWhiteSpace(status))

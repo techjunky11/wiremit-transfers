@@ -7,10 +7,11 @@ builder.Services.AddControllers();
 
 string? envConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 string? dbPath = Environment.GetEnvironmentVariable("DB_PATH");
+string resolvedDbPath = string.IsNullOrWhiteSpace(dbPath) ? "wiremit.db" : dbPath;
 
 string connectionString = !string.IsNullOrWhiteSpace(envConnectionString)
     ? envConnectionString
-    : $"Data Source={!string.IsNullOrWhiteSpace(dbPath) ? dbPath : "wiremit.db"}";
+    : $"Data Source={resolvedDbPath}";
 
 builder.Services.AddDbContext<WiremitDbContext>(options =>
     options.UseSqlite(connectionString));

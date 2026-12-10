@@ -1,23 +1,22 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
-
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+<div class="min-vh-100 bg-light text-dark">
+    <header class="border-bottom bg-white">
+        <div class="container py-3 d-flex justify-content-between align-items-center" style="max-width: 980px;">
+            <a href="/" class="text-decoration-none fw-bold fs-5 text-dark">
+                Wiremit <span class="text-primary fw-normal">Transfers</span>
+            </a>
+            <span class="text-muted small">USD Send & Track</span>
         </div>
+    </header>
 
-        <article class="content px-4">
-            @Body
-        </article>
+    <main class="container py-4" style="max-width: 980px;">
+        @Body
     </main>
 </div>
 
-<div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+<div id="blazor-error-ui" class="alert alert-danger fixed-bottom m-3 shadow" style="display: none;" data-nosnippet>
+    Something unexpected happened.
+    <a href="." class="alert-link ms-2">Reload</a>
+    <button type="button" class="btn-close float-end dismiss" aria-label="Close"></button>
 </div>

@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Wiremit.Api.Data;
 using Wiremit.Api.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Wiremit.Api.Controllers;
 

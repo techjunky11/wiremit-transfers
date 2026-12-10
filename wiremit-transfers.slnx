@@ -9,7 +9,6 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="Wiremit.Api/Wiremit.Api.csproj" />
-    <Project Path="Wiremit.Tests/Wiremit.Tests.csproj" />
-    <Project Path="Wiremit.Web/Wiremit.Web.csproj" Id="374d4aaf-dfe1-42ed-8bac-aca737f44f38" />
+    <Project Path="Wiremit.Web/Wiremit.Web.csproj" />
   </Folder>
 </Solution>

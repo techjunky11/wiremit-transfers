@@ -16,15 +16,41 @@ public sealed class TransfersApiClient
     {
         try
         {
-            var response = await _http.GetAsync("/health");
+            using var response = await _http.GetAsync("/health");
             return response.IsSuccessStatusCode;
         }
-        catch
+        catch (HttpRequestException)
+        {
+            return false;
+        }
+        catch (OperationCanceledException)
         {
             return false;
         }
     }
+    public async Task<(TransferDto? Transfer, string? Error)> GetTransferByIdAsync(int transferId)
+    {
+        try
+        {
+            using var response = await _http.GetAsync($"/transfers/{transferId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                var err = await ReadErrorAsync(response);
+                return (null, err ?? "We couldn't find that transfer.");
+            }
 
+            var transfer = await response.Content.ReadFromJsonAsync<TransferDto>();
+            return (transfer, null);
+        }
+        catch (HttpRequestException)
+        {
+            return (null, "We couldn't connect to the transfers service right now.");
+        }
+        catch (OperationCanceledException)
+        {
+            return (null, "The request took too long. Please try again.");
+        }
+    }
     public async Task<(List<TransferDto> Transfers, string? Error)> GetCustomerTransfersAsync(
         int customerId,
         string? status = null)
@@ -33,40 +59,86 @@ public sealed class TransfersApiClient
             ? $"/customers/{customerId}/transfers"
             : $"/customers/{customerId}/transfers?status={Uri.EscapeDataString(status)}";
 
-        var response = await _http.GetAsync(url);
-        if (!response.IsSuccessStatusCode)
+        try
         {
-            var err = await response.Content.ReadFromJsonAsync<ApiErrorDto>();
-            return ([], err?.Error ?? $"Request failed ({(int)response.StatusCode}).");
-        }
+            using var response = await _http.GetAsync(url);
+            if (!response.IsSuccessStatusCode)
+            {
+                var err = await ReadErrorAsync(response);
+                return ([], err ?? $"Request failed ({(int)response.StatusCode}).");
+            }
 
-        var list = await response.Content.ReadFromJsonAsync<List<TransferDto>>();
-        return (list ?? [], null);
+            var list = await response.Content.ReadFromJsonAsync<List<TransferDto>>();
+            return (list ?? [], null);
+        }
+        catch (HttpRequestException)
+        {
+            return ([], "We couldn't connect to the transfers service right now.");
+        }
+        catch (OperationCanceledException)
+        {
+            return ([], "The request took too long. Please try again.");
+        }
     }
 
     public async Task<(TransferDto? Transfer, string? Error)> CreateTransferAsync(CreateTransferDto request)
     {
-        var response = await _http.PostAsJsonAsync("/transfers", request);
-        if (!response.IsSuccessStatusCode)
+        try
         {
-            var err = await response.Content.ReadFromJsonAsync<ApiErrorDto>();
-            return (null, err?.Error ?? $"Validation failed ({(int)response.StatusCode}).");
-        }
+            using var response = await _http.PostAsJsonAsync("/transfers", request);
+            if (!response.IsSuccessStatusCode)
+            {
+                var err = await ReadErrorAsync(response);
+                return (null, err ?? $"Validation failed ({(int)response.StatusCode}).");
+            }
 
-        var created = await response.Content.ReadFromJsonAsync<TransferDto>();
-        return (created, null);
+            var created = await response.Content.ReadFromJsonAsync<TransferDto>();
+            return (created, null);
+        }
+        catch (HttpRequestException)
+        {
+            return (null, "We couldn't connect to the transfers service right now.");
+        }
+        catch (OperationCanceledException)
+        {
+            return (null, "The request took too long. Please try again.");
+        }
     }
 
     public async Task<(TransferDto? Transfer, string? Error)> CancelTransferAsync(int transferId)
     {
-        var response = await _http.PatchAsync($"/transfers/{transferId}/cancel", null);
-        if (!response.IsSuccessStatusCode)
+        try
+        {
+            using var response = await _http.PatchAsync($"/transfers/{transferId}/cancel", null);
+            if (!response.IsSuccessStatusCode)
+            {
+                var err = await ReadErrorAsync(response);
+                return (null, err ?? $"Cancel failed ({(int)response.StatusCode}).");
+            }
+
+            var updated = await response.Content.ReadFromJsonAsync<TransferDto>();
+            return (updated, null);
+        }
+        catch (HttpRequestException)
+        {
+            return (null, "We couldn't connect to the transfers service right now.");
+        }
+        catch (OperationCanceledException)
+        {
+            return (null, "The request took too long. Please try again.");
+        }
+    }
+
+    private static async Task<string?> ReadErrorAsync(HttpResponseMessage response)
+    {
+        try
         {
             var err = await response.Content.ReadFromJsonAsync<ApiErrorDto>();
-            return (null, err?.Error ?? $"Cancel failed ({(int)response.StatusCode}).");
+            return err?.Error;
         }
-
-        var updated = await response.Content.ReadFromJsonAsync<TransferDto>();
-        return (updated, null);
+        catch
+        {
+            return null;
+        }
     }
 }

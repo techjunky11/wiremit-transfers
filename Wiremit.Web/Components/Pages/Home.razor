@@ -48,18 +48,54 @@
         <div class="row g-3 align-items-end">
             <div class="col-md-4">
                 <label for="customerSelect" class="form-label small fw-medium">Who is sending?</label>
-                <select id="customerSelect" class="form-select" @bind="SelectedCustomerId" @bind:after="OnCustomerChangedAsync">
-                    <option value="1">Tendai Moyo</option>
-                    <option value="2">Rumbidzai Chikwanda</option>
-                    <option value="3">Farai Ndlovu</option>
-                    <option value="4">Chipo Mutasa</option>
+                <select id="customerSelect"
+                        class="form-select"
+                        @bind="SelectedCustomerId"
+                        @bind:after="OnCustomerChangedAsync"
+                        disabled="@(Customers.Count == 0)">
+                    @if (Customers.Count == 0)
+                    {
+                        <option value="0">Loading customers...</option>
+                    }
+                    else
+                    {
+                        @foreach (var customer in Customers)
+                        {
+                            <option value="@customer.Id">@customer.Name</option>
+                        }
+                    }
                 </select>
             </div>
 
             <div class="col-md-3">
-                <label for="recipientInput" class="form-label small fw-medium">Recipient ID</label>
-                <input id="recipientInput" type="number" class="form-control" @bind="RecipientId" min="1" />
-                <div class="form-text">@RecipientGuidance</div>
+                <label for="recipientSelect" class="form-label small fw-medium">Recipient</label>
+                <select id="recipientSelect" class="form-select" @bind="RecipientSelection">
+                    @foreach (var r in CurrentRecipients)
+                    {
+                        <option value="@r.Id">@r.Name (#@r.Id)</option>
+                    }
+                    <option value="-1">Custom ID number...</option>
+                </select>
+
+                @if (RecipientSelection == -1)
+                {
+                    <input type="number"
+                           class="form-control form-control-sm mt-2"
+                           placeholder="Enter Recipient ID"
+                           @bind="CustomRecipientId"
+                           min="1" />
+                }
+
+                <div class="form-text">
+                    @if (CurrentRecipients.Count == 0 && RecipientSelection != -1)
+                    {
+                        <span>No saved recipients for @SelectedCustomerName</span>
+                    }
+                    else
+                    {
+                        <span>Recipient ID: <strong>@EffectiveRecipientId</strong></span>
+                    }
+                </div>
             </div>
 
             <div class="col-md-3">
@@ -71,7 +107,7 @@
             </div>
 
             <div class="col-md-2 d-grid">
-                <button type="button" class="btn btn-primary fw-medium" @onclick="SubmitTransferAsync" disabled="@IsSubmitting">
+                <button type="button" class="btn btn-primary fw-medium" @onclick="SubmitTransferAsync" disabled="@(IsSubmitting || Customers.Count == 0)">
                     @(IsSubmitting ? "Sending..." : "Send USD")
                 </button>
             </div>
@@ -121,7 +157,7 @@
             </div>
 
             <label for="statusFilter" class="visually-hidden">Filter by status</label>
-            <select id="statusFilter" class="form-select form-select-sm" style="width: 150px;" @bind="StatusFilter" @bind:after="LoadTransfersAsync">
+            <select id="statusFilter" class="form-select form-select-sm" style="width: 150px;" @bind="StatusFilter" @bind:after="LoadCustomerDataAsync">
                 <option value="">All transfers</option>
                 <option value="PENDING">Pending</option>
                 <option value="PAID">Paid</option>
@@ -129,7 +165,7 @@
                 <option value="CANCELLED">Cancelled</option>
             </select>
 
-            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="LoadTransfersAsync" disabled="@IsLoading">
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="LoadCustomerDataAsync" disabled="@IsLoading">
                 @(IsLoading ? "Updating..." : "Refresh")
             </button>
         </div>
@@ -139,7 +175,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light small text-muted">
                 <tr>
-                    <th class="ps-4">Transfer</th>
+                    <th class="ps-4">Trace / ID</th>
                     <th>Recipient</th>
                     <th>Amount</th>
                     <th>Fee</th>
@@ -174,8 +210,11 @@
                     @foreach (var t in Transfers)
                     {
                         <tr>
-                            <td class="ps-4 fw-medium">#@t.Id</td>
-                            <td>Recipient #@t.RecipientId</td>
+                            <td class="ps-4">
+                                <div class="fw-medium font-monospace small">@FormatTraceCode(t.Id)</div>
+                                <div class="text-muted small">#@t.Id</div>
+                            </td>
+                            <td>@GetRecipientLabel(t.RecipientId)</td>
                             <td>$@t.Amount.ToString("0.00")</td>
                             <td>$@t.Fee.ToString("0.00")</td>
                             <td class="fw-semibold">$@t.Total.ToString("0.00")</td>
@@ -215,33 +254,32 @@
     private bool IsError { get; set; }
 
     private int SelectedCustomerId { get; set; } = 1;
-    private int RecipientId { get; set; } = 1;
+    private int RecipientSelection { get; set; } = 1;
+    private int CustomRecipientId { get; set; } = 1;
     private int? LookupTransferId { get; set; }
     private decimal Amount { get; set; } = 100.00m;
     private string StatusFilter { get; set; } = string.Empty;
 
+    private List<CustomerDto> Customers { get; set; } = [];
+    private List<RecipientDto> CurrentRecipients { get; set; } = [];
     private List<TransferDto> Transfers { get; set; } = [];
+
+    private int EffectiveRecipientId =>
+        RecipientSelection == -1 ? CustomRecipientId : RecipientSelection;
 
     private decimal ShownAmountTotal => Transfers.Sum(t => t.Amount);
     private decimal ShownFeeTotal => Transfers.Sum(t => t.Fee);
 
-    private string SelectedCustomerName => SelectedCustomerId switch
-    {
-        1 => "Tendai Moyo",
-        2 => "Rumbidzai Chikwanda",
-        3 => "Farai Ndlovu",
-        4 => "Chipo Mutasa",
-        _ => $"Customer #{SelectedCustomerId}"
-    };
+    private string SelectedCustomerName =>
+        Customers.FirstOrDefault(c => c.Id == SelectedCustomerId)?.Name ?? $"Customer #{SelectedCustomerId}";
 
-    private string RecipientGuidance => SelectedCustomerId switch
+    private string GetRecipientLabel(int recipientId)
     {
-        1 => "Saved recipients: #1, #2",
-        2 => "Saved recipient: #3",
-        3 => "Saved recipient: #4",
-        4 => "No saved recipients yet",
-        _ => "Enter a saved recipient ID"
-    };
+        var match = CurrentRecipients.FirstOrDefault(r => r.Id == recipientId);
+        return match is not null ? $"{match.Name} (#{match.Id})" : $"Recipient #{recipientId}";
+    }
+
+    private static string FormatTraceCode(int transferId) => $"WRM-{transferId:D6}";
 
     private decimal PreviewFee => Amount <= 0m
         ? 2.00m
@@ -251,7 +289,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadTransfersAsync();
+        await LoadInitialAsync();
     }
 
     private void ClearBanner()
@@ -260,30 +298,68 @@
         HelpfulHint = null;
     }
 
-    private async Task OnCustomerChangedAsync()
-    {
-        RecipientId = SelectedCustomerId switch
-        {
-            1 => 1,
-            2 => 3,
-            3 => 4,
-            _ => 0
-        };
-        await LoadTransfersAsync();
-    }
-
-    private async Task LoadTransfersAsync()
+    private async Task LoadInitialAsync()
     {
         IsLoading = true;
         IsApiHealthy = await ApiClient.IsHealthyAsync();
 
-        var (transfers, error) = await ApiClient.GetCustomerTransfersAsync(SelectedCustomerId, StatusFilter);
+        var (customers, customerError) = await ApiClient.GetCustomersAsync();
+        if (customerError is not null)
+        {
+            IsLoading = false;
+            ShowFriendlyError(customerError, "If the service just started, wait a few seconds and click Refresh.");
+            return;
+        }
+
+        Customers = customers;
+        if (Customers.Count > 0 && Customers.All(c => c.Id != SelectedCustomerId))
+        {
+            SelectedCustomerId = Customers[0].Id;
+        }
+
+        await LoadCustomerDataAsync();
+    }
+
+    private async Task OnCustomerChangedAsync()
+    {
+        await LoadCustomerDataAsync();
+    }
+
+    private async Task LoadCustomerDataAsync()
+    {
+        IsLoading = true;
+        IsApiHealthy = await ApiClient.IsHealthyAsync();
+
+        if (Customers.Count == 0)
+        {
+            var (customers, customerError) = await ApiClient.GetCustomersAsync();
+            if (customerError is null && customers.Count > 0)
+            {
+                Customers = customers;
+                if (Customers.All(c => c.Id != SelectedCustomerId))
+                {
+                    SelectedCustomerId = Customers[0].Id;
+                }
+            }
+        }
+
+        var recipientsTask = ApiClient.GetCustomerRecipientsAsync(SelectedCustomerId);
+        var transfersTask = ApiClient.GetCustomerTransfersAsync(SelectedCustomerId, StatusFilter);
+        await Task.WhenAll(recipientsTask, transfersTask);
+
+        var (recipients, recipientError) = await recipientsTask;
+        var (transfers, transferError) = await transfersTask;
+
         IsLoading = false;
 
-        if (error is not null)
+        CurrentRecipients = recipientError is null ? recipients : [];
+        RecipientSelection = CurrentRecipients.Count > 0 ? CurrentRecipients[0].Id : -1;
+
+        string? firstError = transferError ?? recipientError;
+        if (firstError is not null)
         {
-            ShowFriendlyError(error, "If the service just started, wait a few seconds and click Refresh.");
-            Transfers = [];
+            ShowFriendlyError(firstError, "If the service just started, wait a few seconds and click Refresh.");
+            Transfers = transferError is not null ? [] : transfers;
             return;
         }
 
@@ -312,12 +388,14 @@
         }
 
         Transfers = [transfer];
-        BannerMessage = $"Showing Transfer #{transfer.Id} ({transfer.Status}). Click Refresh to return to the full list.";
+        BannerMessage = $"Showing {FormatTraceCode(transfer.Id)} (#{transfer.Id} · {transfer.Status}). Click Refresh to return to the full list.";
         IsError = false;
     }
 
     private async Task SubmitTransferAsync()
     {
+        int recipientId = EffectiveRecipientId;
+
         if (Amount < 10.00m || Amount > 1000.00m)
         {
             ShowFriendlyError(
@@ -326,11 +404,21 @@
             return;
         }
 
-        if (RecipientId <= 0)
+        if (recipientId <= 0)
         {
             ShowFriendlyError(
-                "Please choose a valid recipient for this customer.",
-                SelectedCustomerId == 4 ? "Chipo Mutasa doesn't have any saved recipients yet." : "Check the recipient ID and try again.");
+                "Please choose or enter a valid recipient ID.",
+                $"{SelectedCustomerName} has no saved recipients selected—choose one or enter a custom recipient ID.");
+            return;
+        }
+
+        var selectedRecipient = CurrentRecipients.FirstOrDefault(r => r.Id == recipientId);
+        if (selectedRecipient is not null &&
+            string.Equals(selectedRecipient.Name.Trim(), SelectedCustomerName.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            ShowFriendlyError(
+                "You cannot send a transfer to yourself.",
+                "Pick a different recipient for this customer.");
             return;
         }
 
@@ -338,20 +426,21 @@
         ClearBanner();
 
         var (created, error) = await ApiClient.CreateTransferAsync(
-            new CreateTransferDto(SelectedCustomerId, RecipientId, Amount));
+            new CreateTransferDto(SelectedCustomerId, recipientId, Amount));
 
         IsSubmitting = false;
 
         if (error is not null)
         {
-            ShowFriendlyError(error, "Make sure the selected recipient belongs to this customer and the amount is within limits.");
+            ShowFriendlyError(error, "Make sure the selected recipient belongs to this customer, isn't yourself, and the amount is within limits.");
             return;
         }
 
         IsError = false;
         HelpfulHint = null;
-        BannerMessage = $"Transfer #{created!.Id} sent — ${created.Amount:0.00} sent, ${created.Fee:0.00} fee, ${created.Total:0.00} total.";
-        await LoadTransfersAsync();
+        string traceCode = FormatTraceCode(created!.Id);
+        BannerMessage = $"{traceCode} (#{created.Id}) sent — ${created.Amount:0.00} sent, ${created.Fee:0.00} fee, ${created.Total:0.00} total.";
+        await LoadCustomerDataAsync();
     }
 
     private async Task CancelAsync(int transferId)
@@ -370,8 +459,8 @@
 
         IsError = false;
         HelpfulHint = null;
-        BannerMessage = $"Transfer #{updated!.Id} has been cancelled.";
-        await LoadTransfersAsync();
+        BannerMessage = $"{FormatTraceCode(updated!.Id)} (#{updated.Id}) has been cancelled.";
+        await LoadCustomerDataAsync();
     }
 
     private void ShowFriendlyError(string message, string? hint = null)

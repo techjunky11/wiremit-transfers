@@ -4,11 +4,11 @@
     <File Path=".gitignore" />
     <File Path="docker-compose.yml" />
     <File Path="Dockerfile" />
-    <File Path="Dockerfile.web" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="Wiremit.Api/Wiremit.Api.csproj" />
+    <Project Path="Wiremit.Tests/Wiremit.Tests.csproj" />
     <Project Path="Wiremit.Web/Wiremit.Web.csproj" />
   </Folder>
 </Solution>

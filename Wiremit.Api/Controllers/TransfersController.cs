@@ -34,6 +34,14 @@ public sealed class TransfersController : ControllerBase
             return BadRequest(new ErrorResponse($"Customer {request.CustomerId} does not exist."));
         }
 
+        Customer? sender = await _db.Customers
+    .AsNoTracking()
+    .FirstOrDefaultAsync(c => c.Id == request.CustomerId, cancellationToken);
+        if (sender is null)
+        {
+            return BadRequest(new ErrorResponse($"Customer {request.CustomerId} does not exist."));
+        }
+
         Recipient? recipient = await _db.Recipients
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == request.RecipientId, cancellationToken);
@@ -46,6 +54,11 @@ public sealed class TransfersController : ControllerBase
         {
             return BadRequest(new ErrorResponse(
                 $"Recipient {request.RecipientId} does not belong to customer {request.CustomerId}."));
+        }
+
+        if (string.Equals(sender.FullName.Trim(), recipient.FullName.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new ErrorResponse("Customers cannot send a transfer to themselves."));
         }
 
         decimal amount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero);

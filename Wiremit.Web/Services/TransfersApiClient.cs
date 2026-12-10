@@ -51,6 +51,52 @@ public sealed class TransfersApiClient
             return (null, "The request took too long. Please try again.");
         }
     }
+    public async Task<(List<CustomerDto> Customers, string? Error)> GetCustomersAsync()
+    {
+        try
+        {
+            using var response = await _http.GetAsync("/customers");
+            if (!response.IsSuccessStatusCode)
+            {
+                var err = await ReadErrorAsync(response);
+                return ([], err ?? "We couldn't load customers right now.");
+            }
+
+            var list = await response.Content.ReadFromJsonAsync<List<CustomerDto>>();
+            return (list ?? [], null);
+        }
+        catch (HttpRequestException)
+        {
+            return ([], "We couldn't connect to the transfers service right now.");
+        }
+        catch (OperationCanceledException)
+        {
+            return ([], "The request took too long. Please try again.");
+        }
+    }
+    public async Task<(List<RecipientDto> Recipients, string? Error)> GetCustomerRecipientsAsync(int customerId)
+    {
+        try
+        {
+            using var response = await _http.GetAsync($"/customers/{customerId}/recipients");
+            if (!response.IsSuccessStatusCode)
+            {
+                var err = await ReadErrorAsync(response);
+                return ([], err ?? "We couldn't load saved recipients right now.");
+            }
+
+            var list = await response.Content.ReadFromJsonAsync<List<RecipientDto>>();
+            return (list ?? [], null);
+        }
+        catch (HttpRequestException)
+        {
+            return ([], "We couldn't connect to the transfers service right now.");
+        }
+        catch (OperationCanceledException)
+        {
+            return ([], "The request took too long. Please try again.");
+        }
+    }
     public async Task<(List<TransferDto> Transfers, string? Error)> GetCustomerTransfersAsync(
         int customerId,
         string? status = null)

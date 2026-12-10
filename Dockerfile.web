@@ -13,7 +13,10 @@ RUN dotnet publish src/Wiremit.Web/Wiremit.Web.csproj -c Release -o /app/publish
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
+ENV ASPNETCORE_ENVIRONMENT=Production
 ENV ASPNETCORE_URLS=http://+:8081
+ENV ApiBaseUrl=http://api:8080
+
 EXPOSE 8081
 
 COPY --from=build /app/publish .

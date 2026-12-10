@@ -24,6 +24,37 @@ public sealed class CustomersController : ControllerBase
         _db = db;
     }
 
+    [HttpGet("{id:int}/recipients")]
+    public async Task<IActionResult> GetCustomerRecipients(int id, CancellationToken cancellationToken)
+    {
+        bool customerExists = await _db.Customers
+            .AnyAsync(c => c.Id == id, cancellationToken);
+        if (!customerExists)
+        {
+            return NotFound(new ErrorResponse($"Customer {id} was not found."));
+        }
+
+        var recipients = await _db.Recipients
+            .AsNoTracking()
+            .Where(r => r.CustomerId == id)
+            .OrderBy(r => r.Id)
+            .Select(r => new RecipientDto(r.Id, r.CustomerId, r.FullName))
+            .ToListAsync(cancellationToken);
+
+        return Ok(recipients);
+    }
+    [HttpGet]
+    public async Task<IActionResult> GetCustomers(CancellationToken cancellationToken)
+    {
+        var customers = await _db.Customers
+            .AsNoTracking()
+            .OrderBy(c => c.Id)
+            .Select(c => new CustomerDto(c.Id, c.FullName))
+            .ToListAsync(cancellationToken);
+
+        return Ok(customers);
+    }
+
     [HttpGet("{id:int}/transfers")]
     public async Task<IActionResult> GetCustomerTransfers(int id,[FromQuery] string? status,CancellationToken cancellationToken)
     {

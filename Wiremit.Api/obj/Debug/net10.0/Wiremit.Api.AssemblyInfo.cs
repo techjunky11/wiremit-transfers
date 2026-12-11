@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Wiremit.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+adc4b448360fb65f371d40b86abf3ccd9ef0a5df")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4b709ad1989b080be882639097b5f8bbd3375ae3")]
 [assembly: System.Reflection.AssemblyProductAttribute("Wiremit.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Wiremit.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

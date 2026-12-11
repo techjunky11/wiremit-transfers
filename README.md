@@ -8,7 +8,7 @@ Customers can send between **$10.00** and **$1,000.00 USD** to their saved recip
 
 ## Where We Chose to Focus & Why
 
-Within the 4–6 hour practical budget, we focused on **correct domain rules, zero-friction startup, and end-to-end usability** rather than unnecessary extra features:
+Within the practical, I focused on **correct domain rules, zero-friction startup, and end-to-end usability** rather than unnecessary extra features:
 
 * **Backend & Domain Validation (`.NET 10`, EF Core, SQLite):** Prioritized accurate fee calculation (`max($2.00, 3%)`), `$10–$1,000` transfer limits, recipient ownership checks, self-transfer prevention, and `PENDING`-only cancellation rules, verified with automated unit and integration tests.
 * **Database & Traceability:** Built the relational schema (`customers`, `recipients`, `transfers`) with constraints, sample seed data, and reporting queries (`schema.sql` and `queries.sql`), while surfacing human-readable trace codes (`WRM-000001`) and server-driven customer/recipient lookups.
